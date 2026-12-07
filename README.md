@@ -63,3 +63,8 @@ Output package:
 ## License
 
 This project is licensed under the **GNU General Public License v3.0** (`GPL-3.0-only`). See the [LICENSE](LICENSE) file for details.
+
+## Credits
+
+- Based on [SushyDev/tizen-youtube](https://github.com/SushyDev/tizen-youtube) and [andremaiqui/Tizen-YouTube-Andre-Maiqui](https://github.com/andremaiqui/Tizen-YouTube-Andre-Maiqui) (GPL-3.0).
+- **Tizen5YouTube** focuses exclusively on **Samsung Tizen 5.0** and adds Polish/English UI localization across settings and player controls, exit confirmation lifecycle fixes, and pre-filtered `1280×720` / `512×512` icons.
