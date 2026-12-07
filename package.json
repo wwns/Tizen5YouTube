@@ -50,7 +50,7 @@
     "core-js": "^3.50.0",
     "eslint": "^10.9.1",
     "jszip": "^3.10.1",
-    "rollup": "^3.26.2",
+    "rollup": "^4.69.3",
     "rollup-plugin-string": "^3.0.0",
     "typescript": "^7.0.2"
   }
