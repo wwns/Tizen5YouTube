@@ -1,0 +1,97 @@
+# Everything that can be checked without a television.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# One run per branch; a new push supersedes the one still running. Pushes to main run to completion.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Doctor
+        run: npm run doctor
+
+      - name: Versions agree
+        run: npm run version:check
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+      # Packaged on every change, because none of the checks above opens a widget.
+      - name: Package
+        run: npm run package
+
+      - name: Audit the widget
+        run: npm run audit
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: service-bundle
+          path: service/dist-legacy
+          retention-days: 1
+          if-no-files-found: error
+
+  runtimes:
+    name: node ${{ matrix.node }}
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - node: '4.4.3'     # verified on hardware: Tizen 5.0, Cobalt 20.lts
+          - node: '6.17.1'
+          - node: '8.17.0'
+          - node: '10.24.1'
+          - node: '12.16.3'
+          - node: '14.21.3'
+          - node: '16.5.0'
+          - node: '18.18.2'
+          - node: '20.18.1'
+          - node: '22.12.0'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: service-bundle
+          path: service
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Load and answer on node ${{ matrix.node }}, legacy
+        run: node service/test/smoke.js
+        env:
+          TUBE_SMOKE_ENTRY: service/dist-legacy/index.js

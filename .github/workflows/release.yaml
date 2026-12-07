@@ -1,0 +1,189 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+# Never cancelled: a release that publishes half its assets is worse than a queued one.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  widget:
+    name: Build the widget
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Check the tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          tagged="${GITHUB_REF_NAME#v}"
+          tagged="${tagged%%-*}"
+          declared="$(node -p "require('./tizen.config.json').version")"
+          if [ "$tagged" != "$declared" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match tizen.config.json, which says $declared."
+            echo "Run 'npm run version:set $tagged', commit, and re-tag."
+            exit 1
+          fi
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+      - name: Package
+        run: npm run package
+
+      - name: Audit the widget
+        run: npm run audit -- --release
+
+      - name: Name the widget after the version
+        id: widget
+        run: |
+          version="$(node -p "require('./tizen.config.json').version")"
+          mv release/Tizen5YouTube-tizen-5.0.wgt "release/Tizen5YouTube-${version}-tizen-5.0.wgt"
+          echo "path=release/Tizen5YouTube-${version}-tizen-5.0.wgt" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the service bundle for the runtime matrix
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-service-bundle
+          path: service/dist-legacy
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Upload it as an artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: tizen5youtube-widget
+          path: ${{ steps.widget.outputs.path }}
+          if-no-files-found: error
+
+  runtimes:
+    name: node ${{ matrix.node }}
+    needs: widget
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - node: '4.4.3'
+          - node: '6.17.1'
+          - node: '8.17.0'
+          - node: '10.24.1'
+          - node: '12.16.3'
+          - node: '14.21.3'
+          - node: '16.5.0'
+          - node: '18.18.2'
+          - node: '20.18.1'
+          - node: '22.12.0'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-service-bundle
+          path: service
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Load and answer on node ${{ matrix.node }}, legacy
+        run: node service/test/smoke.js
+        env:
+          TUBE_SMOKE_ENTRY: service/dist-legacy/index.js
+
+  # Blocking, because a release reaches strangers.
+  browser:
+    name: Against real YouTube
+    needs: widget
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Test
+        run: npm run test:e2e
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: release-playwright-report
+          path: test/e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  publish:
+    name: Publish the draft
+    needs: [widget, runtimes, browser]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Prepare release metadata
+        id: metadata
+        run: |
+          version="$(node -p "require('./tizen.config.json').version")"
+          echo "name=Tizen5YouTube v$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: tizen5youtube-widget
+          path: release
+
+      - name: Publish the GitHub release with it
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ steps.metadata.outputs.name }}
+          body: |
+            Tizen5YouTube for Samsung Tizen 5.0 TVs.
+
+            Includes the unsigned Tizen 5.0 widget package (`tizen5youtube-<version>-tizen-5.0.wgt`).
+          draft: false
+          generate_release_notes: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: release/*.wgt
+          fail_on_unmatched_files: true
