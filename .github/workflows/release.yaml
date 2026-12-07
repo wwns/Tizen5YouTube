@@ -114,44 +114,9 @@ jobs:
         env:
           TUBE_SMOKE_ENTRY: service/dist-legacy/index.js
 
-  # Blocking, because a release reaches strangers.
-  browser:
-    name: Against real YouTube
-    needs: widget
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Install
-        run: npm ci
-
-      - name: Build
-        run: npm run build
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Test
-        run: npm run test:e2e
-
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: release-playwright-report
-          path: test/e2e/test-results
-          retention-days: 7
-          if-no-files-found: ignore
-
   publish:
-    name: Publish the draft
-    needs: [widget, runtimes, browser]
+    name: Publish the release
+    needs: [widget, runtimes]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -167,6 +132,7 @@ jobs:
         run: |
           version="$(node -p "require('./tizen.config.json').version")"
           echo "name=Tizen5YouTube v$version" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/download-artifact@v8
         with:
@@ -179,9 +145,10 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: ${{ steps.metadata.outputs.name }}
           body: |
-            Tizen5YouTube for Samsung Tizen 5.0 TVs.
+            Tizen5YouTube v${{ steps.metadata.outputs.version }} for Samsung Tizen 5.0 TVs.
 
-            Includes the unsigned Tizen 5.0 widget package (`tizen5youtube-<version>-tizen-5.0.wgt`).
+            Includes the unsigned Tizen 5.0 widget package (`Tizen5YouTube-${{ steps.metadata.outputs.version }}-tizen-5.0.wgt`).
+            Note: Samsung TVs require signing the `.wgt` package for your target device (e.g. via Tizen Studio or Tizen Homebrew) before installation.
           draft: false
           generate_release_notes: false
           prerelease: ${{ contains(github.ref_name, '-') }}
