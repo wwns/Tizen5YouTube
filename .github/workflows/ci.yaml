@@ -85,7 +85,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: service-bundle
-          path: service
+          path: service/dist-legacy
 
       - uses: actions/setup-node@v7
         with:
