@@ -1,0 +1,17 @@
+{
+  "repository": {
+    "id": "io.github.wwns.tizen5youtube",
+    "name": "wwns's Tizen apps",
+    "maintainer": "wwns",
+    "homepage": "https://github.com/wwns/Tizen5YouTube"
+  },
+  "providers": [
+    {
+      "id": "tizen5youtube",
+      "category": "streaming",
+      "url": "wwns/Tizen5YouTube",
+      "displayName": "Tizen5YouTube",
+      "source_url": "https://github.com/wwns/Tizen5YouTube"
+    }
+  ]
+}
