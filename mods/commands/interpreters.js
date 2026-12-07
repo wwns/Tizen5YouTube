@@ -1,5 +1,5 @@
 // @ts-nocheck TODO: type-check once the sibling branches land.
-import { PASS, buttonItem, configRead, configWrite, onCommand, resolve, showToast } from '../../framework/index.js';
+import { PASS, buttonItem, configRead, configWrite, isPolish, onCommand, resolve, showToast } from '../../framework/index.js';
 import { openOptions, OPTIONS_ACTION } from '../settings/settingsOptions.js';
 import { openSpeedOptions } from '../player/speed.js';
 import { enterMiniPlayer } from '../player/pictureInPicture.js';
@@ -36,12 +36,12 @@ const ACTIONS = {
 
     ADD_TO_QUEUE: (parameters) => {
         window.queuedVideos.videos.push(parameters);
-        showToast(APP_NAME, 'Added to queue');
+        showToast(APP_NAME, isPolish() ? 'Dodano do kolejki' : 'Added to queue');
     },
 
     CLEAR_QUEUE: () => {
         window.queuedVideos.videos = [];
-        showToast(APP_NAME, 'Queue cleared');
+        showToast(APP_NAME, isPolish() ? 'Wyczyszczono kolejkę' : 'Queue cleared');
     },
 
     [EXIT_CONFIRMED_ACTION]: () => {
@@ -123,7 +123,7 @@ const dressPlaybackSettings = (command) => {
         const link = item.compactLinkRenderer;
         if (!link || !link.icon || link.icon.iconType !== 'SLOW_MOTION_VIDEO') return;
 
-        if (link.subtitle) link.subtitle.simpleText = 'More speeds';
+        if (link.subtitle) link.subtitle.simpleText = isPolish() ? 'Więcej prędkości' : 'More speeds';
 
         link.serviceEndpoint = {
             clickTrackingParams: 'null',
@@ -138,7 +138,7 @@ const dressPlaybackSettings = (command) => {
 
     if (!hasMiniPlayer) {
         list.items.splice(2, 0, buttonItem(
-            { title: 'Mini Player' },
+            { title: isPolish() ? 'Miniodtwarzacz' : 'Mini Player' },
             { icon: 'CLEAR_COOKIES' },
             [{ customAction: { action: 'ENTER_MP' } }]
         ));
@@ -164,8 +164,14 @@ const runCommandBatch = (command) => {
 
     batch.forEach((entry) => {
         const action = customActionIn(entry);
-        if (action) perform(action);
-        else resolve(entry);
+        if (action) {
+            perform(action);
+            return;
+        }
+        try {
+            resolve(entry);
+        } catch (e) {
+        }
     });
 
     return true;

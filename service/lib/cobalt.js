@@ -53,6 +53,33 @@ const wake = () => {
 
 const LAUNCH_AFTER_KILL = 1200;
 
+// Kill Cobalt containers before our own context, tracking actual successes separately from failures.
+const killContexts = (action, contexts, onDone) => {
+    if (!contexts.length) return onDone({ killed: 0, failed: 0, containerKilled: false });
+
+    const stats = { remaining: contexts.length, killed: 0, failed: 0, containerKilled: false };
+
+    const settle = (context, ok, err) => {
+        if (ok) {
+            stats.killed += 1;
+            if (context.appId === CONTAINER) stats.containerKilled = true;
+        } else {
+            stats.failed += 1;
+            if (err) note(action, `kill failed for ${context.appId} (${context.id}): ${postmortem.describe(err)}`);
+        }
+        stats.remaining -= 1;
+        if (stats.remaining <= 0) onDone({ killed: stats.killed, failed: stats.failed, containerKilled: stats.containerKilled });
+    };
+
+    return contexts.forEach((context) => {
+        note(action, `killing ${context.appId} (${context.id})`);
+        guarded(
+            () => tizen.application.kill(context.id, () => settle(context, true), (e) => settle(context, false, e)),
+            (e) => settle(context, false, e)
+        );
+    });
+};
+
 // The container's context holds the running bundle, so it is killed as well as ours.
 const killRunning = (action, afterKill, done) => {
     if (typeof tizen === 'undefined') return done(new Error('not on a television'));
@@ -61,20 +88,24 @@ const killRunning = (action, afterKill, done) => {
     if (!me) return done(new Error('no appId in the manifest'));
 
     return tizen.application.getAppsContext((contexts) => {
-        const running = contexts.filter((context) => context.appId === CONTAINER || context.appId === me);
+        const containers = contexts.filter((context) => context.appId === CONTAINER);
+        const own = contexts.filter((context) => context.appId === me);
 
-        if (!running.length) return afterKill(me, 0);
+        if (!containers.length && !own.length) return afterKill(me, 0, { killed: 0, failed: 0, containerKilled: false });
 
-        // Wait for every kill to answer, success or failure.
-        const remaining = { count: running.length };
-        const finished = () => {
-            remaining.count -= 1;
-            if (remaining.count <= 0) afterKill(me, running.length);
-        };
+        return killContexts(action, containers, (first) => {
+            if (containers.length && !first.containerKilled) {
+                return afterKill(me, first.killed, first);
+            }
 
-        return running.forEach((context) => {
-            note(action, `killing ${context.appId} (${context.id})`);
-            guarded(() => tizen.application.kill(context.id, finished, finished), finished);
+            return killContexts(action, own, (second) => {
+                const summary = {
+                    killed: first.killed + second.killed,
+                    failed: first.failed + second.failed,
+                    containerKilled: first.containerKilled
+                };
+                return afterKill(me, summary.killed, summary);
+            });
         });
     }, (error) => done(new Error(`could not list contexts: ${error.message}`)));
 };
@@ -91,7 +122,7 @@ const relaunch = (done) => killRunning('relaunch', (me, killed) => {
     return setTimeout(start, LAUNCH_AFTER_KILL);
 }, done);
 
-const exitApp = (done) => killRunning('exit', (_, killed) => done(null, { killed }), done);
+const exitApp = (done) => killRunning('exit', (_, __, summary) => done(null, summary), done);
 
 const prepare = (done) => {
     const finish = (error, result) => {

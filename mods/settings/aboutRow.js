@@ -1,8 +1,8 @@
-import { every, VERSION } from '../../framework/index.js';
+import { every, isPolish, VERSION } from '../../framework/index.js';
 
 const PANEL = 'ytlr-setting-app-version';
-const LABEL = 'Patch';
-const VALUE = `version ${VERSION} Tizen5YouTube`;
+const labelText = () => (isPolish() ? 'Poprawka' : 'Patch');
+const valueText = () => `${isPolish() ? 'wersja' : 'version'} ${VERSION} Tizen5YouTube`;
 const MARK = 'data-tube-patch';
 const CHECK_EVERY = 1000;
 
@@ -22,21 +22,21 @@ function stampPatchRow() {
     const panel = document.querySelector(PANEL);
     if (!panel || panel.querySelector(`[${MARK}]`)) return;
 
+    const label = labelText();
     const leaves = leavesOf(panel);
     if (leaves.length < 2) return;
-    if (leaves.some((leaf) => leaf.textContent.trim() === LABEL)) return;
+    if (leaves.some((leaf) => leaf.textContent.trim() === label)) return;
 
     const value = leaves[leaves.length - 1];
-    const label = leaves[leaves.length - 2];
-    const row = holding(value.parentElement, label, panel);
+    const row = holding(value.parentElement, leaves[leaves.length - 2], panel);
 
     // Anything but one row of exactly two texts is a layout this does not know how to copy.
     if (!row || !row.parentNode || leavesOf(row).length !== 2) return;
 
     const copy = /** @type {Element} */ (row.cloneNode(true));
     const copied = leavesOf(copy);
-    copied[0].textContent = LABEL;
-    copied[1].textContent = VALUE;
+    copied[0].textContent = label;
+    copied[1].textContent = valueText();
     copy.setAttribute(MARK, '');
 
     row.parentNode.insertBefore(copy, row.nextSibling);

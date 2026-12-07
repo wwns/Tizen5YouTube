@@ -4,7 +4,7 @@ global.window = { localStorage: { 'tube.settings': '{}' } };
 global.document = { querySelectorAll: () => [] };
 
 const { PatchSettings } = await import('../../mods/settings/nativeSettings.js');
-const { GROUPS } = await import('../../mods/settings/settingsModel.js');
+const { GROUPS, at, chosenSummary } = await import('../../mods/settings/settingsModel.js');
 
 const results = [];
 
@@ -110,6 +110,36 @@ check('the rows we do not claim are left where YouTube put them', () => {
     const general = rowsIn(r.items, 'SETTING_CAT_TVHTML5_GENERAL') || [];
     assert.ok(general.indexOf('Something of theirs we do not touch') !== -1,
         `an unclaimed row was moved — General holds ${JSON.stringify(general)}`);
+});
+
+check('Polish locale translates ad blocking, SponsorBlock, and adopted categories', () => {
+    global.window.ytcfg = { get: (key) => (key === 'HL' ? 'pl' : null) };
+    try {
+        const r = response();
+        r.items[0].settingCategoryCollectionRenderer.items.push(
+            actionRow('Kup YouTube Premium', 'PREMIUM_LANDING_PAGE')
+        );
+        PatchSettings(r);
+
+        const titles = r.items
+            .map((item) => item.settingCategoryCollectionRenderer)
+            .filter(Boolean)
+            .map((c) => c.title.runs[0].text);
+
+        assert.ok(titles.indexOf('Blokowanie reklam') !== -1, `missing Blokowanie reklam in ${JSON.stringify(titles)}`);
+        assert.ok(titles.indexOf('Odtwarzanie') !== -1, `missing Odtwarzanie in ${JSON.stringify(titles)}`);
+        assert.ok(titles.indexOf('Subskrypcja') !== -1, `missing Subskrypcja in ${JSON.stringify(titles)}`);
+        assert.ok(titles.indexOf('Kontrola rodzicielska') !== -1, `missing Kontrola rodzicielska in ${JSON.stringify(titles)}`);
+
+        const adblock = rowsIn(r.items, 'tube_adblock');
+        assert.deepStrictEqual(adblock, ['Włącz']);
+
+        const sbSegments = at([1, 1], 'pl');
+        assert.strictEqual(sbSegments.title, 'Segmenty do pomijania');
+        assert.ok(chosenSummary(sbSegments, 'pl').indexOf('Fragmenty sponsorowane') !== -1);
+    } finally {
+        delete global.window.ytcfg;
+    }
 });
 
 const failed = results.filter((ok) => !ok).length;

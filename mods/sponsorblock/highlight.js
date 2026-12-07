@@ -1,4 +1,4 @@
-import { ButtonRenderer, configRead, onResponse } from '../../framework/index.js';
+import { ButtonRenderer, configRead, isPolish, onResponse } from '../../framework/index.js';
 import { segmentsForVideo } from './index.js';
 import { skipTo } from './skipTo.js';
 
@@ -14,7 +14,12 @@ onResponse('sponsorblock highlight', ['transportControls'], (response) => {
     controls.promotedActions.push({
         type: 'TRANSPORT_CONTROLS_BUTTON_TYPE_SPONSORBLOCK_HIGHLIGHT',
         button: {
-            buttonRenderer: ButtonRenderer(false, 'Skip to highlight', 'SKIP_NEXT', skipTo(highlight.segment[0]))
+            buttonRenderer: ButtonRenderer(
+                false,
+                isPolish() ? 'Przejdź do najważniejszego momentu' : 'Skip to highlight',
+                'SKIP_NEXT',
+                skipTo(highlight.segment[0])
+            )
         }
     });
 });

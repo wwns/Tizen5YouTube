@@ -1,3 +1,4 @@
+import { isPolish } from '../../framework/index.js';
 import { categoryOf, findCategory, textOf } from './settingsResponse.js';
 
 const SUBSCRIPTION = 'tube_subscription';
@@ -18,10 +19,15 @@ const MOVES = [
     { to: FEED, setting: 'ENABLE_PREVIEWS_WITH_SOUND', title: 'Previews' }
 ];
 
-const ADDED = [
-    { id: SUBSCRIPTION, title: 'Subscription' },
-    { id: PARENTAL, title: 'Parental controls' }
-];
+const addedCategories = (lang) => {
+    const pl = isPolish(lang);
+    return [
+        { id: SUBSCRIPTION, title: pl ? 'Subskrypcja' : 'Subscription' },
+        { id: PARENTAL, title: pl ? 'Kontrola rodzicielska' : 'Parental controls' }
+    ];
+};
+
+const ADDED = addedCategories('en');
 
 const rendererOf = (row) => {
     const key = row && Object.keys(row)[0];
@@ -101,4 +107,4 @@ const putMoved = (items, taken) => {
     });
 };
 
-export { ADDED, takeMoved, putMoved };
+export { ADDED, addedCategories, takeMoved, putMoved };

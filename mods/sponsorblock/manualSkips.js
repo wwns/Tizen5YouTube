@@ -1,10 +1,10 @@
-import { configRead, onResponse, timelyAction } from '../../framework/index.js';
+import { configRead, isPolish, onResponse, timelyAction } from '../../framework/index.js';
 import { nameOf } from './segments.js';
 import { segmentsForVideo } from './index.js';
 import { skipTo } from './skipTo.js';
 
 const cardFor = (segment) => timelyAction(
-    `Skip ${nameOf(segment)}`,
+    isPolish() ? `Pomiń: ${nameOf(segment)}` : `Skip ${nameOf(segment)}`,
     'SKIP_NEXT',
     skipTo(segment.segment[1]),
     segment.segment[0] * 1000,

@@ -1,4 +1,4 @@
-import { GRID, MenuServiceItemRenderer, PIVOT, SHELF, TILES, clone, onTile } from '../../framework/index.js';
+import { GRID, MenuServiceItemRenderer, PIVOT, SHELF, TILES, clone, isPolish, onTile } from '../../framework/index.js';
 import { longPressData } from './items.js';
 
 // Most tiles arrive with a menu from the container, so the usual job is appending one item to it.
@@ -9,7 +9,8 @@ const addLongPress = (item) => {
 
     if (item.tileRenderer.onLongPressCommand?.showMenuCommand?.menu?.menuRenderer?.items) {
         const copiedItem = clone(item);
-        item.tileRenderer.onLongPressCommand.showMenuCommand.menu.menuRenderer.items.push(MenuServiceItemRenderer('Add to Queue', {
+        item.tileRenderer.onLongPressCommand.showMenuCommand.menu.menuRenderer.items.push(
+            MenuServiceItemRenderer(isPolish() ? 'Dodaj do kolejki' : 'Add to Queue', {
             clickTrackingParams: null,
             playlistEditEndpoint: {
                 customAction: {

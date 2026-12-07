@@ -1,4 +1,4 @@
-import { buttonItem, configRead, onKey, overlayPanelItemListRenderer, showModal, whenVideo } from '../../framework/index.js';
+import { buttonItem, configRead, isPolish, onKey, overlayPanelItemListRenderer, showModal, whenVideo } from '../../framework/index.js';
 
 const SPEED_KEYS = [406, 191];
 
@@ -33,13 +33,17 @@ const speedLadder = () => {
 };
 
 function openSpeedOptions() {
+    const pl = isPolish();
     const rungs = speedLadder();
     const chosen = rungs.indexOf(currentRate());
     const buttons = rungs.map((speed) => speedButton(speed))
-        .concat([speedButton(STUTTER_FIX, `Fix stuttering (${STUTTER_FIX}x)`)]);
+        .concat([speedButton(
+            STUTTER_FIX,
+            pl ? `Popraw płynność (${STUTTER_FIX}x)` : `Fix stuttering (${STUTTER_FIX}x)`
+        )]);
 
     showModal(
-        'Playback Speed',
+        pl ? 'Prędkość odtwarzania' : 'Playback Speed',
         overlayPanelItemListRenderer(buttons, chosen === -1 ? 0 : chosen),
         'options-speed'
     );

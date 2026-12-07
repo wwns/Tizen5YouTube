@@ -1,4 +1,4 @@
-import { PIVOT, ShelfRenderer, TileRenderer, onSurface } from '../../framework/index.js';
+import { PIVOT, ShelfRenderer, TileRenderer, isPolish, onSurface } from '../../framework/index.js';
 
 const queued = () => (window.queuedVideos && window.queuedVideos.videos) || [];
 
@@ -8,8 +8,9 @@ const openAt = (rows) =>
 onSurface('queue shelf', [PIVOT], (rows) => {
     if (!queued().length) return;
 
-    const videos = [TileRenderer('Clear Queue', { customAction: { action: 'CLEAR_QUEUE' } })]
+    const pl = isPolish();
+    const videos = [TileRenderer(pl ? 'Wyczyść kolejkę' : 'Clear Queue', { customAction: { action: 'CLEAR_QUEUE' } })]
         .concat(queued());
 
-    rows.unshift(ShelfRenderer('Queued Videos', videos, openAt(videos)));
+    rows.unshift(ShelfRenderer(pl ? 'Kolejka filmów' : 'Queued Videos', videos, openAt(videos)));
 });

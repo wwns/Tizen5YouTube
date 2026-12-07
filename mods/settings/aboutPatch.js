@@ -1,14 +1,15 @@
 import { redrawSettingRows } from './settingComponents.js';
-import { sourceOf, VERSION } from '../../framework/index.js';
+import { isPolish, sourceOf, VERSION } from '../../framework/index.js';
 
 const PANEL = 'ytlr-setting-app-version';
-const STAMP = `version ${VERSION} Tizen5YouTube`;
+const patchLabel = () => (isPolish() ? 'Poprawka' : 'Patch');
+const patchStamp = () => `${isPolish() ? 'wersja' : 'version'} ${VERSION} Tizen5YouTube`;
 
 const RENDERS = 'this.template(';
 
 // The same facts the phone-facing /diag page shows under "This TV" — Patch stands on its own
 // since it never needs a fetch, everything else arrives once /__tube/facts answers.
-const extra = { rows: [{ key: 'Patch', value: STAMP }] };
+const extra = { rows: [{ key: patchLabel(), value: patchStamp() }] };
 
 fetch('/__tube/facts')
     .then((res) => res.json())
@@ -36,7 +37,8 @@ const withPatch = (original) => function withTubePatch(props, values) {
     if (!rows) return original.call(this, props, values);
 
     const already = rows.map((row) => row.key);
-    const missing = extra.rows.filter((row) => already.indexOf(row.key) === -1);
+    const dynamic = [{ key: patchLabel(), value: patchStamp() }].concat(extra.rows.slice(1));
+    const missing = dynamic.filter((row) => already.indexOf(row.key) === -1);
     if (!missing.length) return original.call(this, props, values);
 
     const grown = Object.assign({}, values);

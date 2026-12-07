@@ -22,6 +22,7 @@ export { configRead, configWrite, configChangeEmitter } from './runtime/config.j
 export { VERSION, COMMIT, TREE } from './runtime/stamp.js';
 export { DEV_TOOLS } from './runtime/flags.js';
 export { answerSwitch } from './runtime/switches.js';
+export { detectLanguage, isPolish } from './runtime/locale.js';
 
 export { default as sha256 } from './vendor/tiny-sha256.js';
 export { findAssignedProperty } from './registries/findAssignments.js';

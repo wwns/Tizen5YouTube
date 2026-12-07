@@ -1,4 +1,4 @@
-import { configRead, showToast } from '../../framework/index.js';
+import { configRead, isPolish, showToast } from '../../framework/index.js';
 import { nameOf } from './segments.js';
 import { repeatGuard } from './repeatGuard.js';
 
@@ -50,12 +50,14 @@ const autoSkipper = (segments, skippable, manualOnly) => {
 
         if (judged.repeated) {
             if (judged.announce) {
-                announce(`Not skipping ${skipName} (was skipped ${judged.count} times)`);
+                announce(isPolish()
+                    ? `Nie pomijam: ${skipName} (pominięto już ${judged.count} razy)`
+                    : `Not skipping ${skipName} (was skipped ${judged.count} times)`);
             }
             return;
         }
 
-        announce(`Skipping ${skipName}`);
+        announce(isPolish() ? `Pominięto: ${skipName}` : `Skipping ${skipName}`);
 
         const end = latestEndOf(segment);
         held.video.currentTime = held.video.duration - end < TAIL ? end - TAIL : end;

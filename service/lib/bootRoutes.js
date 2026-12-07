@@ -37,7 +37,9 @@ const attach = (app, { cobalt, script }) => {
 
         return cobalt.exitApp((error, result) => {
             if (error) return res.status(200).json({ ok: false, error: error.message });
-            return res.status(200).json({ ok: true, killed: result ? result.killed : 0 });
+            const killed = result ? result.killed : 0;
+            const containerKilled = !!(result && result.containerKilled);
+            return res.status(200).json({ ok: killed > 0 && containerKilled, killed, containerKilled });
         });
     });
 };

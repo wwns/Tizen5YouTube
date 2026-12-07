@@ -73,6 +73,61 @@ await check('terminateApp uses fallback when /__tube/exit fails', async () => {
     assert.strictEqual(EXIT_CONFIRMED_ACTION, 'EXIT_APP_CONFIRMED');
 });
 
+await check('terminateApp uses fallback when /__tube/exit reports killed=0', async () => {
+    const state = { fallbackCalled: false };
+    global.fetch = async () => ({ ok: true, json: async () => ({ ok: true, killed: 0 }) });
+
+    terminateApp(() => { state.fallbackCalled = true; });
+    await new Promise((r) => setTimeout(r, 10));
+
+    assert.strictEqual(state.fallbackCalled, true);
+});
+
+await check('exit confirmation modal runs EXIT_APP_CONFIRMED and fallback even if POPUP_BACK throws', async () => {
+    const resolved = [];
+    const resolver = {
+        resolveCommand(command) {
+            resolved.push(command);
+            if (command && command.signalAction && command.signalAction.signal === 'POPUP_BACK') {
+                throw new Error('popup back error');
+            }
+        }
+    };
+    global.window._yttv = { resolver: { instance: resolver } };
+    global.window.addEventListener = () => undefined;
+    global.window.JSON = JSON;
+    global.MutationObserver = global.MutationObserver || function () {
+        return { observe: () => undefined, disconnect: () => undefined };
+    };
+    global.fetch = async () => ({ ok: true, json: async () => ({ ok: false, killed: 0 }) });
+
+    const { claimCommands } = await import('../../framework/registries/commands.js');
+    const { claimInterpreters } = await import('../../mods/commands/interpreters.js');
+
+    claimInterpreters();
+    claimCommands();
+
+    resolver.resolveCommand({
+        requestAccountSelectorCommand: {
+            identityActionContext: { eventTrigger: 'ACCOUNT_EVENT_TRIGGER_ON_EXIT' }
+        }
+    });
+
+    const modal = resolved.find((cmd) => cmd && cmd.openPopupAction && cmd.openPopupAction.uniqueId === 'tube-exit-confirm');
+    assert.ok(modal, 'confirmation modal should be opened');
+
+    const items = modal.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer
+        .actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items;
+    const exitEndpoint = items[1].compactLinkRenderer.serviceEndpoint;
+
+    resolved.length = 0;
+    resolver.resolveCommand(exitEndpoint);
+    await new Promise((r) => setTimeout(r, 200));
+
+    assert.ok(resolved.some((cmd) => cmd && cmd.signalAction && cmd.signalAction.signal === 'EXIT_APP'),
+        `expected fallback EXIT_APP signal, got ${JSON.stringify(resolved)}`);
+});
+
 const failed = results.filter((ok) => !ok).length;
 console.log(`\n${results.length - failed}/${results.length} checks passed.`);
 process.exit(failed ? 1 : 0);

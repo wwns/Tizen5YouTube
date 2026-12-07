@@ -2,8 +2,16 @@
   "name": "Tizen5YouTube",
   "version": "1.0.0",
   "private": true,
-  "description": "Standalone ad-free YouTube for Samsung Tizen TVs.",
+  "description": "Standalone ad-free YouTube client for Samsung Tizen 5.0 Smart TVs.",
   "license": "GPL-3.0-only",
+  "homepage": "https://github.com/wwns/Tizen5YouTube#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wwns/Tizen5YouTube.git"
+  },
+  "bugs": {
+    "url": "https://github.com/wwns/Tizen5YouTube/issues"
+  },
   "engines": {
     "node": ">=20"
   },
